@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+<title>Diário de Enxaqueca</title>
+
+<!-- PWA / iOS home screen app -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#185FA5" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Enxaqueca" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" href="icons/icon-192.png" />
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff;
+  --bg-secondary: #f5f5f3;
+  --text: #1a1a18;
+  --text-secondary: #6b6b68;
+  --border: rgba(0,0,0,0.12);
+  --border-med: rgba(0,0,0,0.22);
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --blue: #185FA5;
+  --blue-light: #E6F1FB;
+  --blue-dark: #0C447C;
+  --orange: #D85A30;
+  --orange-light: #FAECE7;
+  --orange-dark: #993C1D;
+  --red: #A32D2D;
+  --red-light: #FCEBEB;
+  --amber: #BA7517;
+  --amber-light: #FAEEDA;
+  --amber-dark: #854F0B;
+  --danger-text: #791F1F;
+  --font: system-ui, -apple-system, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1a;
+    --bg-secondary: #252523;
+    --text: #f0ede8;
+    --text-secondary: #9a9994;
+    --border: rgba(255,255,255,0.1);
+    --border-med: rgba(255,255,255,0.2);
+    --blue-light: #0c2d4a;
+    --blue-dark: #7ab8f0;
+    --orange-light: #3d1f14;
+    --orange-dark: #f0a07a;
+    --orange: #e07050;
+    --red-light: #2e1212;
+    --amber-light: #2e1e06;
+    --amber-dark: #f5c070;
+  }
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  overscroll-behavior-y: none;
+}
+.container { max-width: 740px; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 22px; font-weight: 500; margin-bottom: 0.25rem; }
+.subtitle { font-size: 13px; color: var(--text-secondary); margin-bottom: 1.5rem; }
+.period-banner { background: var(--blue-light); border: 0.5px solid var(--blue); border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 1.25rem; font-size: 13px; color: var(--blue-dark); }
+.month-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 1.25rem; }
+.month-nav button { background: none; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); padding: 6px 14px; cursor: pointer; font-size: 14px; color: var(--text); }
+.month-nav button:hover { background: var(--bg-secondary); }
+.month-nav button:disabled { opacity: 0.3; cursor: default; }
+.month-title { font-size: 18px; font-weight: 500; flex: 1; text-align: center; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 1.5rem; }
+.day-header { text-align: center; font-size: 11px; color: var(--text-secondary); padding: 4px 0; font-weight: 500; }
+.day-cell { border-radius: var(--radius-md); border: 0.5px solid var(--border); padding: 8px 4px; text-align: center; cursor: pointer; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; background: var(--bg); transition: border-color 0.15s; }
+.day-cell:hover:not(.disabled):not(.empty) { border-color: var(--border-med); }
+.day-cell.empty { background: none; border-color: transparent; cursor: default; }
+.day-cell.disabled { background: var(--bg-secondary); border-color: var(--border); cursor: default; opacity: 0.35; }
+.day-cell.today { border-color: #378ADD; }
+.day-cell.pain { background: var(--orange-light); border-color: var(--orange); }
+.day-cell.pain .day-num { color: var(--orange-dark); font-weight: 500; }
+.day-cell.start-day { border-color: var(--blue); }
+.day-cell.start-day .day-num { color: var(--blue-dark); font-weight: 500; }
+.day-num { font-size: 13px; color: var(--text); }
+.day-label { font-size: 9px; color: var(--blue); font-weight: 500; }
+.intensity-dot { width: 6px; height: 6px; border-radius: 50%; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.stat { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 12px; }
+.stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 500; }
+.log-section { margin-top: 1rem; }
+.log-section h4 { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-bottom: 10px; }
+.log-entry { border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 8px; cursor: pointer; background: var(--bg); }
+.log-entry:hover { border-color: var(--border-med); }
+.log-date { font-size: 13px; font-weight: 500; }
+.log-detail { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+.int-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 6px; }
+.int-1 { background: var(--amber-light); color: var(--amber-dark); }
+.int-2 { background: var(--orange-light); color: var(--orange-dark); }
+.int-3 { background: var(--red-light); color: var(--danger-text); }
+.export-btn { width: 100%; padding: 10px; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); cursor: pointer; font-size: 14px; color: var(--text-secondary); background: none; margin-top: 0.5rem; }
+.export-btn:hover { background: var(--bg-secondary); }
+.no-pain { text-align: center; padding: 1rem; color: var(--text-secondary); font-size: 13px; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+.modal { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border-med); padding: 1.5rem; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+.modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 1rem; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.field input, .field textarea, .field select { width: 100%; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); padding: 8px 10px; font-size: 16px; font-family: var(--font); background: var(--bg); color: var(--text); resize: vertical; }
+.field textarea { min-height: 72px; }
+.intensity-btns { display: flex; gap: 6px; }
+.int-btn { flex: 1; padding: 8px 4px; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); cursor: pointer; font-size: 12px; text-align: center; background: var(--bg); color: var(--text); transition: all 0.1s; }
+.int-btn:hover { background: var(--bg-secondary); }
+.int-btn.sel-1 { background: var(--amber-light); border-color: var(--amber); color: var(--amber-dark); }
+.int-btn.sel-2 { background: var(--orange-light); border-color: var(--orange-dark); color: var(--orange-dark); }
+.int-btn.sel-3 { background: var(--red-light); border-color: var(--red); color: var(--danger-text); }
+.triggers-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.trig-btn { padding: 6px 10px; border: 0.5px solid var(--border-med); border-radius: 20px; cursor: pointer; font-size: 12px; background: var(--bg); color: var(--text); transition: all 0.1s; }
+.trig-btn:hover { background: var(--bg-secondary); }
+.trig-btn.selected { background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark); }
+.modal-btns { display: flex; gap: 8px; margin-top: 1.25rem; }
+.btn-save { flex: 1; padding: 10px; background: var(--blue); color: var(--blue-light); border: none; border-radius: var(--radius-md); cursor: pointer; font-size: 14px; font-weight: 500; }
+.btn-save:hover { background: #378ADD; }
+.btn-clear { padding: 10px 16px; border: 0.5px solid var(--orange); border-radius: var(--radius-md); cursor: pointer; font-size: 14px; color: var(--orange-dark); background: none; }
+.btn-close { padding: 10px 14px; border: 0.5px solid var(--border-med); border-radius: var(--radius-md); cursor: pointer; font-size: 14px; color: var(--text-secondary); background: none; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; }
+.checkbox-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+.checkbox-row label { font-size: 14px; cursor: pointer; }
+.export-area { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Diário de Enxaqueca</h1>
+  <p class="subtitle">Monitoramento contínuo — registros a partir de 27 de março de 2026</p>
+  <div class="period-banner">Dias anteriores a <strong>27 de março de 2026</strong> estão bloqueados. Navegue livremente pelos meses seguintes.</div>
+  <div class="month-nav">
+    <button id="prevM">&#8592;</button>
+    <div class="month-title" id="monthTitle"></div>
+    <button id="nextM">&#8594;</button>
+  </div>
+  <div class="summary">
+    <div class="stat"><div class="stat-label">Dias com dor (mês)</div><div class="stat-val" id="statDor">0</div></div>
+    <div class="stat"><div class="stat-label">Dias disponíveis</div><div class="stat-val" id="statDias">0</div></div>
+    <div class="stat"><div class="stat-label">Frequência</div><div class="stat-val" id="statFreq">0%</div></div>
+  </div>
+  <div class="calendar" id="calendar"></div>
+  <div class="log-section">
+    <h4 id="logTitle">Registros do mês</h4>
+    <div id="logList"></div>
+  </div>
+  <button class="export-btn" id="exportBtn">Exportar resumo para a neurologista</button>
+  <pre id="exportArea" style="display:none;white-space:pre-wrap;font-size:13px;background:var(--bg-secondary);border-radius:var(--radius-md);padding:1rem;margin-top:1rem;border:0.5px solid var(--border);"></pre>
+</div>
+
+<div class="modal-bg" id="modal" style="display:none;">
+  <div class="modal">
+    <h3 id="modalTitle">Registrar dor</h3>
+    <div class="field">
+      <div class="checkbox-row">
+        <input type="checkbox" id="hadPain" />
+        <label for="hadPain">Tive dor de cabeça neste dia</label>
+      </div>
+    </div>
+    <div id="painFields" style="display:none;">
+      <div class="field">
+        <label>Intensidade</label>
+        <div class="intensity-btns">
+          <div class="int-btn" data-int="1">Leve</div>
+          <div class="int-btn" data-int="2">Moderada</div>
+          <div class="int-btn" data-int="3">Intensa</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Gatilhos</label>
+        <div class="triggers-grid" id="triggersGrid"></div>
+      </div>
+      <div class="field">
+        <label>Duração aproximada</label>
+        <select id="duration">
+          <option value="">Selecionar...</option>
+          <option>Menos de 4 horas</option>
+          <option>4–8 horas</option>
+          <option>8–24 horas</option>
+          <option>Mais de 24 horas</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Medicamento tomado</label>
+        <input type="text" id="medication" placeholder="Ex: Dipirona, Sumatriptano..." />
+      </div>
+      <div class="field">
+        <label>Aliviou com medicamento?</label>
+        <select id="relief">
+          <option value="">Selecionar...</option>
+          <option>Sim, completamente</option>
+          <option>Sim, parcialmente</option>
+          <option>Não aliviou</option>
+          <option>Não tomei medicamento</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Observações</label>
+      <textarea id="notes" placeholder="Outros sintomas, aura, náusea, contexto..."></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-save" id="saveBtn">Salvar</button>
+      <button class="btn-clear" id="clearBtn">Limpar dia</button>
+      <button class="btn-close" id="closeBtn">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TRIGGERS = ['Estresse','Falta de sono','Excesso de sono','Hormônios','Álcool','Cafeína','Alimentos','Luz forte','Barulho','Cheiro forte','Mudança climática','Jejum','Desidratação','Esforço físico','Tela/computador','Viagem'];
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DAYS_PT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const START = new Date(2026, 2, 27);
+
+const PRELOADED = {
+  '2026-03-27': { pain:true, intensity:'2', triggers:['Viagem','Desidratação','Falta de sono'], duration:'8–24 horas', medication:'Dipirona + Toragesic + Sumatriptano 25mg', relief:'Sim, parcialmente', notes:'Medicações tomadas em horários diferentes até cessar completamente.' },
+  '2026-03-28': { pain:true, intensity:'3', triggers:['Falta de sono','Viagem','Desidratação'], duration:'8–24 horas', medication:'Sumatriptano + Topiramato', relief:'Sim, completamente', notes:'' },
+  '2026-03-31': { pain:true, intensity:'3', triggers:[], duration:'4–8 horas', medication:'Sumatriptano 37,5mg + Naproxeno + Dipirona 500mg', relief:'Sim, parcialmente', notes:'Dor iniciou durante o sono — acordou mais de 6 vezes na noite. Gatilhos não identificados.' }
+};
+
+let data = {};
+let curYear, curMonth;
+let selectedDay = null, selInt = null, selTriggers = new Set();
+
+function getKey(y,m,d){ return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+function loadData(){
+  try { data = JSON.parse(localStorage.getItem('enxaqueca_v3') || 'null'); } catch(e){ data=null; }
+  if(!data){ data = JSON.parse(JSON.stringify(PRELOADED)); saveData(); }
+  else { Object.keys(PRELOADED).forEach(k => { if(!data[k]) data[k] = PRELOADED[k]; }); saveData(); }
+}
+function saveData(){ try { localStorage.setItem('enxaqueca_v3', JSON.stringify(data)); } catch(e){} }
+function isDisabled(y,m,d){ return new Date(y,m,d) < START; }
+
+function render(){
+  document.getElementById('monthTitle').textContent = `${MONTHS[curMonth]} ${curYear}`;
+  document.getElementById('prevM').disabled = (curYear===2026 && curMonth===2);
+  const cal = document.getElementById('calendar');
+  cal.innerHTML = '';
+  DAYS_PT.forEach(d => { const h=document.createElement('div'); h.className='day-header'; h.textContent=d; cal.appendChild(h); });
+  const first = new Date(curYear, curMonth, 1).getDay();
+  const days  = new Date(curYear, curMonth+1, 0).getDate();
+  const today = new Date();
+  for(let i=0;i<first;i++){ const e=document.createElement('div'); e.className='day-cell empty'; cal.appendChild(e); }
+  let painCount=0, availCount=0;
+  for(let d=1;d<=days;d++){
+    const disabled = isDisabled(curYear,curMonth,d);
+    const key = getKey(curYear,curMonth,d);
+    const entry = data[key];
+    const isStart = (curYear===2026 && curMonth===2 && d===27);
+    const cell = document.createElement('div'); cell.className='day-cell';
+    if(disabled){ cell.classList.add('disabled'); }
+    else {
+      availCount++;
+      if(entry && entry.pain){ cell.classList.add('pain'); painCount++; }
+      if(isStart) cell.classList.add('start-day');
+      if(today.getFullYear()===curYear && today.getMonth()===curMonth && today.getDate()===d) cell.classList.add('today');
+      cell.onclick = () => openModal(d);
+    }
+    const num=document.createElement('div'); num.className='day-num'; num.textContent=d; cell.appendChild(num);
+    if(isStart){ const lbl=document.createElement('div'); lbl.className='day-label'; lbl.textContent='início'; cell.appendChild(lbl); }
+    if(!disabled && entry && entry.pain && entry.intensity){
+      const dot=document.createElement('div'); dot.className='intensity-dot';
+      dot.style.background = entry.intensity==='1'?'#BA7517':entry.intensity==='2'?'#D85A30':'#A32D2D';
+      cell.appendChild(dot);
+    }
+    cal.appendChild(cell);
+  }
+  document.getElementById('statDor').textContent  = painCount;
+  document.getElementById('statDias').textContent = availCount;
+  document.getElementById('statFreq').textContent = availCount>0 ? Math.round(painCount/availCount*100)+'%' : '0%';
+  renderLog(days);
+}
+
+function renderLog(days){
+  const entries=[];
+  for(let d=1;d<=days;d++){
+    if(isDisabled(curYear,curMonth,d)) continue;
+    const key=getKey(curYear,curMonth,d);
+    if(data[key]&&data[key].pain) entries.push({d,entry:data[key]});
+  }
+  const list=document.getElementById('logList');
+  document.getElementById('logTitle').textContent=`Registros — ${MONTHS[curMonth]} ${curYear} (${entries.length} dia${entries.length!==1?'s':''} com dor)`;
+  if(!entries.length){ list.innerHTML='<div class="no-pain">Nenhum dia com dor registrado neste mês.</div>'; return; }
+  list.innerHTML=entries.map(({d,entry})=>{
+    const intLabel=entry.intensity==='1'?'Leve':entry.intensity==='2'?'Moderada':entry.intensity==='3'?'Intensa':'';
+    const intClass=entry.intensity?'int-'+entry.intensity:'';
+    const trigs=entry.triggers&&entry.triggers.length?entry.triggers.join(', '):'';
+    return `<div class="log-entry" onclick="openModal(${d})">
+      <div class="log-date">Dia ${d} de ${MONTHS[curMonth]}${intLabel?`<span class="int-badge ${intClass}">${intLabel}</span>`:''}</div>
+      ${trigs?`<div class="log-detail">Gatilhos: ${trigs}</div>`:''}
+      ${entry.duration?`<div class="log-detail">Duração: ${entry.duration}</div>`:''}
+      ${entry.medication?`<div class="log-detail">Medicamento: ${entry.medication}</div>`:''}
+      ${entry.relief?`<div class="log-detail">Resposta: ${entry.relief}</div>`:''}
+      ${entry.notes?`<div class="log-detail">Obs: ${entry.notes}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function openModal(d){
+  if(isDisabled(curYear,curMonth,d)) return;
+  selectedDay=d;
+  const key=getKey(curYear,curMonth,d);
+  const entry=data[key]||{};
+  selInt=entry.intensity||null; selTriggers=new Set(entry.triggers||[]);
+  document.getElementById('modalTitle').textContent=`${d} de ${MONTHS[curMonth]} de ${curYear}`;
+  document.getElementById('hadPain').checked=!!entry.pain;
+  document.getElementById('painFields').style.display=entry.pain?'':'none';
+  document.getElementById('duration').value=entry.duration||'';
+  document.getElementById('medication').value=entry.medication||'';
+  document.getElementById('relief').value=entry.relief||'';
+  document.getElementById('notes').value=entry.notes||'';
+  document.querySelectorAll('.int-btn').forEach(b=>{ b.className='int-btn'; if(b.dataset.int===selInt) b.classList.add('sel-'+selInt); });
+  const tg=document.getElementById('triggersGrid');
+  tg.innerHTML=TRIGGERS.map(t=>`<div class="trig-btn${selTriggers.has(t)?' selected':''}" data-t="${t}">${t}</div>`).join('');
+  tg.querySelectorAll('.trig-btn').forEach(b=>b.onclick=()=>{ const t=b.dataset.t; if(selTriggers.has(t)){selTriggers.delete(t);b.classList.remove('selected');}else{selTriggers.add(t);b.classList.add('selected');} });
+  document.getElementById('modal').style.display='flex';
+}
+
+function saveEntry(){
+  const key=getKey(curYear,curMonth,selectedDay);
+  const hasPain=document.getElementById('hadPain').checked;
+  if(hasPain){ data[key]={ pain:true, intensity:selInt, triggers:[...selTriggers], duration:document.getElementById('duration').value, medication:document.getElementById('medication').value, relief:document.getElementById('relief').value, notes:document.getElementById('notes').value }; }
+  else { const notes=document.getElementById('notes').value; if(notes){ data[key]={pain:false,notes}; } else { delete data[key]; } }
+  saveData(); closeModal(); render();
+}
+function clearEntry(){ const key=getKey(curYear,curMonth,selectedDay); delete data[key]; saveData(); closeModal(); render(); }
+function closeModal(){ document.getElementById('modal').style.display='none'; selectedDay=null; }
+
+function exportSummary(){
+  const d=new Date(START); let totalDays=0, painDays=0; const allEntries=[];
+  const now=new Date(); now.setHours(23,59,59);
+  while(d<=now){ totalDays++; const key=getKey(d.getFullYear(),d.getMonth(),d.getDate()); if(data[key]&&data[key].pain){ painDays++; allEntries.push({date:new Date(d),entry:data[key]}); } d.setDate(d.getDate()+1); }
+  let txt=`DIÁRIO DE ENXAQUECA\nMonitoramento desde 27/03/2026\n${'='.repeat(50)}\n\n`;
+  txt+=`Total de dias: ${totalDays} | Dias com dor: ${painDays} (${Math.round(painDays/totalDays*100)}%)\n\n`;
+  allEntries.forEach(({date,entry})=>{
+    const dd=date.getDate(), mm=MONTHS[date.getMonth()], yy=date.getFullYear();
+    const intLabel=entry.intensity==='1'?'Leve':entry.intensity==='2'?'Moderada':entry.intensity==='3'?'Intensa':'não informada';
+    let line=`${dd} de ${mm} de ${yy} | ${intLabel}`;
+    if(entry.duration) line+=` | ${entry.duration}`;
+    if(entry.triggers&&entry.triggers.length) line+=`\n   Gatilhos: ${entry.triggers.join(', ')}`;
+    if(entry.medication) line+=`\n   Medicamento: ${entry.medication}`;
+    if(entry.relief) line+=` → ${entry.relief}`;
+    if(entry.notes) line+=`\n   Obs: ${entry.notes}`;
+    txt+=line+'\n\n';
+  });
+  txt+=`${'='.repeat(50)}\nGerado em ${new Date().toLocaleDateString('pt-BR')}`;
+  const area=document.getElementById('exportArea');
+  area.textContent=txt; area.style.display='block';
+  area.scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('saveBtn').onclick=saveEntry;
+document.getElementById('clearBtn').onclick=clearEntry;
+document.getElementById('closeBtn').onclick=closeModal;
+document.getElementById('modal').onclick=e=>{ if(e.target===document.getElementById('modal')) closeModal(); };
+document.getElementById('exportBtn').onclick=exportSummary;
+document.getElementById('hadPain').onchange=e=>{ document.getElementById('painFields').style.display=e.target.checked?'':'none'; };
+document.querySelectorAll('.int-btn').forEach(b=>b.onclick=()=>{ selInt=b.dataset.int; document.querySelectorAll('.int-btn').forEach(x=>x.className='int-btn'); b.classList.add('sel-'+selInt); });
+document.getElementById('prevM').onclick=()=>{ if(!(curYear===2026&&curMonth===2)){curMonth--;if(curMonth<0){curMonth=11;curYear--;} render();} };
+document.getElementById('nextM').onclick=()=>{ curMonth++;if(curMonth>11){curMonth=0;curYear++;} render(); };
+
+const now=new Date(); curYear=now.getFullYear(); curMonth=now.getMonth();
+loadData(); render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
