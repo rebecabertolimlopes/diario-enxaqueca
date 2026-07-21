@@ -1,4 +1,4 @@
-const CACHE = 'enxaqueca-v1';
+const CACHE = 'enxaqueca-v2';
 const ASSETS = [
   './',
   './index.html',

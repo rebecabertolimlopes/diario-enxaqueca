@@ -161,6 +161,10 @@ h1 { font-size: 22px; font-weight: 500; margin-bottom: 0.25rem; }
   </div>
   <button class="export-btn" id="exportBtn">Exportar resumo para a neurologista</button>
   <pre id="exportArea" style="display:none;white-space:pre-wrap;font-size:13px;background:var(--bg-secondary);border-radius:var(--radius-md);padding:1rem;margin-top:1rem;border:0.5px solid var(--border);"></pre>
+  <button class="export-btn" id="backupExportBtn">Exportar backup (.json)</button>
+  <button class="export-btn" id="backupImportBtn">Importar backup (.json)</button>
+  <input type="file" id="backupFileInput" accept="application/json,.json" style="display:none;" />
+  <p id="backupMsg" style="display:none;font-size:12px;color:var(--text-secondary);margin-top:0.5rem;text-align:center;"></p>
 </div>
 
 <div class="modal-bg" id="modal" style="display:none;">
@@ -365,6 +369,52 @@ function exportSummary(){
   area.textContent=txt; area.style.display='block';
   area.scrollIntoView({behavior:'smooth'});
 }
+
+function showBackupMsg(msg){
+  const el=document.getElementById('backupMsg');
+  el.textContent=msg; el.style.display='block';
+  clearTimeout(showBackupMsg._t);
+  showBackupMsg._t=setTimeout(()=>{ el.style.display='none'; }, 4000);
+}
+
+function exportBackup(){
+  const payload={ app:'diario-enxaqueca', exportedAt:new Date().toISOString(), data };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const stamp=new Date().toISOString().slice(0,10);
+  a.href=url; a.download=`backup-enxaqueca-${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  showBackupMsg('Backup exportado. No iPhone, escolha "Salvar em Arquivos" quando solicitado.');
+}
+
+function importBackup(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let parsed;
+    try { parsed=JSON.parse(reader.result); } catch(e){ showBackupMsg('Arquivo inválido: não é um JSON legível.'); return; }
+    const incoming = parsed && typeof parsed==='object' && parsed.data ? parsed.data : parsed;
+    if(!incoming || typeof incoming!=='object'){ showBackupMsg('Arquivo inválido: formato de backup não reconhecido.'); return; }
+    const incomingKeys=Object.keys(incoming).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k));
+    if(!incomingKeys.length){ showBackupMsg('Nenhum registro encontrado nesse arquivo.'); return; }
+    const ok=confirm(`Importar ${incomingKeys.length} registro(s) desse backup? Datas já existentes localmente serão substituídas pelas do arquivo.`);
+    if(!ok) return;
+    incomingKeys.forEach(k=>{ data[k]=incoming[k]; });
+    saveData(); render();
+    showBackupMsg(`${incomingKeys.length} registro(s) importado(s) com sucesso.`);
+  };
+  reader.onerror=()=>showBackupMsg('Não foi possível ler o arquivo.');
+  reader.readAsText(file);
+}
+
+document.getElementById('backupExportBtn').onclick=exportBackup;
+document.getElementById('backupImportBtn').onclick=()=>document.getElementById('backupFileInput').click();
+document.getElementById('backupFileInput').onchange=e=>{
+  const file=e.target.files[0];
+  if(file) importBackup(file);
+  e.target.value='';
+};
 
 document.getElementById('saveBtn').onclick=saveEntry;
 document.getElementById('clearBtn').onclick=clearEntry;
